@@ -128,6 +128,8 @@ async fn process_url_with_retry(
     state: &AppState,
     options: &CrawlerOptions,
 ) -> Result<LoadResponse, AppError> {
+    state.security.check_url(&options.url).await?;
+
     let mut last_error = None;
 
     for attempt in 0..=MAX_REQUEST_RETRIES {

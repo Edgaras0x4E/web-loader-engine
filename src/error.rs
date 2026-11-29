@@ -57,6 +57,15 @@ pub enum AppError {
     IoError(#[from] std::io::Error),
 }
 
+impl AppError {
+    pub fn into_reason(self) -> String {
+        match self {
+            AppError::BlockedUrl(reason) | AppError::InvalidUrl(reason) => reason,
+            other => other.to_string(),
+        }
+    }
+}
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, error_message) = match &self {

@@ -40,6 +40,12 @@ pub struct Config {
 
     #[serde(default = "default_user_agent_rotation")]
     pub user_agent_rotation: String,
+
+    #[serde(default)]
+    pub allow_private_networks: Vec<String>,
+
+    #[serde(default)]
+    pub egress_proxy: Option<String>,
 }
 
 fn default_api_port() -> u16 { 14786 }
@@ -72,6 +78,22 @@ fn load_user_agent_pool() -> Vec<String> {
 
     raw.map(|text| parse_user_agent_pool(&text))
         .unwrap_or_default()
+}
+
+fn parse_list(text: &str) -> Vec<String> {
+    text.split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn egress_proxy_from_env() -> Option<String> {
+    std::env::var("HTTPS_PROXY")
+        .ok()
+        .or_else(|| std::env::var("HTTP_PROXY").ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 fn parse_user_agent_pool(text: &str) -> Vec<String> {
@@ -132,6 +154,11 @@ impl Config {
                 .map(|s| s.trim().to_lowercase())
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(default_user_agent_rotation),
+            allow_private_networks: std::env::var("ALLOW_PRIVATE_NETWORKS")
+                .ok()
+                .map(|s| parse_list(&s))
+                .unwrap_or_default(),
+            egress_proxy: egress_proxy_from_env(),
         };
 
         Ok(config)
@@ -154,13 +181,25 @@ impl Default for Config {
             default_user_agent: default_user_agent(),
             user_agent_pool: Vec::new(),
             user_agent_rotation: default_user_agent_rotation(),
+            allow_private_networks: Vec::new(),
+            egress_proxy: None,
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::parse_user_agent_pool;
+    use super::{parse_list, parse_user_agent_pool};
+
+    #[test]
+    fn parse_list_splits_on_comma_and_trims() {
+        assert_eq!(
+            parse_list(" 10.0.0.0/8 , 192.168.1.10,,fd00::/8 "),
+            vec!["10.0.0.0/8", "192.168.1.10", "fd00::/8"]
+        );
+        assert!(parse_list("").is_empty());
+        assert!(parse_list(" , ").is_empty());
+    }
 
     #[test]
     fn splits_on_pipe() {

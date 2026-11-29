@@ -1,9 +1,9 @@
 [package]
 name = "web-loader-engine"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 authors = ["Web Loader Engine"]
-description = "High-performance web content fetching engine for OpenWebUI"
+description = "High-performance web content fetching engine"
 license = "MIT"
 
 [dependencies]
@@ -12,17 +12,15 @@ tokio = { version = "1.35", features = ["full"] }
 
 # Web framework
 axum = { version = "0.7", features = ["macros"] }
-tower = { version = "0.4", features = ["util", "timeout"] }
 tower-http = { version = "0.5", features = ["cors", "trace", "limit", "fs"] }
 
 # Headless browser
 chromiumoxide = { version = "0.8", features = ["tokio-runtime"], default-features = false }
 futures = "0.3"
+tokio-native-tls = "0.3"
 
 # HTML parsing and manipulation
 scraper = "0.18"
-html5ever = "0.27"
-markup5ever_rcdom = "0.3"
 
 # HTML to Markdown
 html2md = "0.2"
@@ -30,15 +28,11 @@ html2md = "0.2"
 # Content extraction (Mozilla Readability)
 readability = "0.3"
 
-# HTTP client
-reqwest = { version = "0.11", features = ["json", "cookies", "socks"] }
-
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
 # Configuration
-config = "0.14"
 dotenvy = "0.15"
 
 # Logging
@@ -54,19 +48,6 @@ lazy_static = "1.4"
 parking_lot = "0.12"
 dashmap = "5.5"
 uuid = { version = "1.6", features = ["v4"] }
-chrono = { version = "0.4", features = ["serde"] }
-base64 = "0.21"
-bytes = "1.5"
-mime_guess = "2.0"
-tempfile = "3.9"
-
-# Async utilities
-async-trait = "0.1"
-tokio-util = { version = "0.7", features = ["rt"] }
-
-[dev-dependencies]
-tokio-test = "0.4"
-pretty_assertions = "1.4"
 
 [features]
 default = []

@@ -63,7 +63,10 @@ async fn main() -> anyhow::Result<()> {
 
     info!("Initializing services...");
 
-    let browser_pool = Arc::new(BrowserPool::new(config.clone()).await?);
+    let security = Arc::new(SecurityService::new(config.clone()));
+    info!("Security service initialized");
+
+    let browser_pool = Arc::new(BrowserPool::new(config.clone(), security.clone()).await?);
     info!("Browser pool initialized");
 
     let converter = Arc::new(ConverterService::new(config.clone()));
@@ -71,9 +74,6 @@ async fn main() -> anyhow::Result<()> {
 
     let cache = Arc::new(CacheService::new(config.cache_ttl));
     info!("Cache service initialized");
-
-    let security = Arc::new(SecurityService::new(config.clone()));
-    info!("Security service initialized");
 
     let screenshot_service = Arc::new(ScreenshotService::new(&config));
     screenshot_service.initialize().await?;

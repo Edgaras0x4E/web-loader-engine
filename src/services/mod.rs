@@ -3,6 +3,7 @@ pub mod scraper;
 pub mod readability;
 pub mod markdown;
 pub mod converter;
+pub mod egress;
 pub mod screenshot;
 pub mod cache;
 pub mod security;

@@ -1,10 +1,9 @@
 # Web Loader Engine
 
-High-performance web content extraction engine built in Rust. Primary purpose is serving as an **external web loader for [OpenWebUI](https://github.com/open-webui/open-webui)**, but it's flexible enough for any use case that needs clean content extraction from web pages - RAG pipelines, content indexing, web scraping, archiving, and more.
+High-performance web content extraction engine built in Rust for any use case that needs clean content extraction from web pages - RAG pipelines, content indexing, web scraping, archiving, and more.
 
 ## Features
 
-- **OpenWebUI Compatible** - Native API support, drop-in replacement
 - **Multiple Output Formats** - Markdown, HTML, plain text, screenshots
 - **Readability Extraction** - Mozilla Readability algorithm for clean article content
 - **JavaScript Rendering** - Chromium-based rendering for JS-heavy sites
@@ -12,7 +11,7 @@ High-performance web content extraction engine built in Rust. Primary purpose is
 - **Rate Limiting** - Per-domain rate limiting and circuit breakers
 - **Batch Processing** - Process multiple URLs concurrently
 - **Security** - SSRF protection, blocked internal IPs, optional API key auth
-- **Egress Proxy Support** - Honors `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` for both HTTP client and Chromium browser traffic
+- **Egress Proxy Support** - Honors `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` for Chromium browser traffic
 
 ## Quick Start
 
@@ -71,8 +70,6 @@ volumes:
 docker-compose up -d
 ```
 
-Then set OpenWebUI's web loader URL to `http://web-loader:14786`
-
 ### From Source
 
 Requires Rust 1.70+ and Chrome/Chromium installed.
@@ -107,12 +104,13 @@ Environment variables:
 | `USER_AGENT_ROTATION` | `off` | Rotation strategy: `off`, `round_robin`, `random` |
 | `USER_AGENT_POOL` | - | Inline pool of UAs separated by `\|` or newlines |
 | `USER_AGENT_POOL_FILE` | - | Path to a file with one UA per line (lines starting with `#` are comments). Takes precedence over `USER_AGENT_POOL` |
-| `HTTPS_PROXY` / `HTTP_PROXY` | - | Egress proxy URL (e.g. `http://proxy:3128`). When set, routes both HTTP client and Chromium traffic through the proxy |
+| `HTTPS_PROXY` / `HTTP_PROXY` | - | Egress proxy URL (e.g. `http://proxy:3128`). When set, routes Chromium traffic through the proxy |
 | `NO_PROXY` | - | Comma-separated list of hosts/domains to bypass the proxy (e.g. `localhost,127.0.0.1,*.internal.example.com`) |
+| `ALLOW_PRIVATE_NETWORKS` | - | Comma-separated list of private networks that the engine can load, as CIDR blocks or addresses (e.g. `10.20.0.0/16,192.168.1.10`). By default, the engine does not load private addresses |
 
 ## API
 
-### OpenWebUI Endpoint
+### Root Endpoint
 
 ```bash
 POST /
@@ -366,8 +364,9 @@ curl -X POST http://localhost:14786/load \
 
 ## Other Use Cases
 
-While built for OpenWebUI, this works for:
+The engine works for:
 
+- **OpenWebUI** - External web loader for [OpenWebUI](https://github.com/open-webui/open-webui). Set the web loader URL in OpenWebUI to `http://web-loader:14786`
 - **RAG Pipelines** - Clean content for embeddings and retrieval
 - **Content Archiving** - Save readable versions of web pages
 - **Web Scraping** - Extract data from JavaScript-rendered pages
@@ -375,6 +374,18 @@ While built for OpenWebUI, this works for:
 - **Search Indexing** - Extract text content for indexing
 
 ## Changelog
+
+### v0.1.5
+
+**Private Address Check** - The engine does not load private addresses.
+
+- `POST /` and `POST /load/batch` now do the URL check that `POST /load` does. They do not load `file://` URLs
+- The engine resolves each host name. It does not load a host that has a private address
+- The engine checks each browser request before Chromium sends it. This includes each redirect
+- The engine checks the address of each browser connection
+- Chromium starts without `--disable-web-security`
+- New `ALLOW_PRIVATE_NETWORKS` env var permits the private networks in its list. Deployments that load internal sites must set it
+- The engine closes the browser tab after each load
 
 ### v0.1.4
 
@@ -394,7 +405,6 @@ While built for OpenWebUI, this works for:
 - On launch, if `HTTPS_PROXY` (or `HTTP_PROXY` as fallback) is set, Chromium is started with `--proxy-server=<url>`
 - If `NO_PROXY` is set, its value is translated to Chrome's bypass-list syntax and passed via `--proxy-bypass-list=<list>` (commas → semicolons, `*.domain` → `.domain`)
 - When no proxy env vars are set, behavior is unchanged - dev/local runs need no configuration
-- The Rust HTTP client (reqwest) already honors these vars natively, so direct HTTP fetches and browser fetches now share the same egress path
 
 ### v0.1.2
 
